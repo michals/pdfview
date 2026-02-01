@@ -9,16 +9,19 @@ A lightweight, static web viewer that renders PDF documents as high-fidelity SVG
 - **Deep Linking**: Supports linking to specific pages or named destinations via URL hashes (e.g., `#page.91`).
 - **Responsive Navigation**: Includes a table of contents, next/previous pagination, and keyboard accessibility.
 - **Minimalist UI**: Styled with Tailwind CSS for a clean, focus-oriented reading experience.
+- **Size Optimized**: Automatically minifies SVGs (`svgo`) and uses a highly compact JSON format for link metadata to ensure fast loading even for large documents.
 
 ## How It Works
 
 1. **Build Process** (`build.sh`):
    - Downloads the source PDF.
    - Extracts internal link destinations and page metadata using `pdfinfo` and `pdfcpu`.
-   - Generates two JSON metadata files:
+   - Generates compact JSON metadata files:
      - `dests.json`: Maps destination names (anchors) to physical page numbers and coordinates.
-     - `pages.json`: Maps physical page numbers to logical page labels (e.g., "iv", "12").
+     - `pages.json`: Maps physical page numbers to logical page labels.
+     - `links.json`: Encodes document-wide interactive links using an optimized integer-coordinate format.
    - Converts every page of the PDF into a separate SVG file using `pdf2svg`.
+   - Optimizes generated SVGs using `svgo` to significantly reduce file size.
    - Compiles everything into an `out/` directory.
 
 2. **Frontend** (`index.html`):
@@ -33,6 +36,7 @@ To build the project, you need the following tools installed on your system:
 - **pdfcpu**: For processing PDF bookmarks.
 - **poppler** (provides `pdfinfo`): For extracting PDF destination data.
 - **pdf2svg**: For converting PDF pages to SVG.
+- **svgo**: For optimizing SVG files.
 - **jq**: For JSON processing.
 - **curl**: For downloading the source file.
 
