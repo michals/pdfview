@@ -253,7 +253,8 @@
       // Globalne zmienne na dane z JSON
       let dests = {};
       let pages = {};
-      let links = []; // Links data
+      let links = {}; // Links map: { "physicalPageNum": [ [x,y,w,h,dest], ... ] }
+      let linksPrecision = 1; // Precision factor from links.json
       // Nowe struktury do paginacji
       let pageLabelsOrder = []; // Posortowana lista etykiet SVG (np. ['lxxxi', '1', '2', ...])
       let labelToPhysicalPage = {}; // Mapa: etykieta SVG -> numer strony fizycznej (np. '1' -> '91')
@@ -345,8 +346,16 @@
 
           dests = results[0].value;
           pages = results[1].value;
-          // links are optional but good to have
-          links = results[2].status === "fulfilled" ? results[2].value : [];
+          
+          // links.json now contains { "precision": N, "links": { ... } }
+          const linksData = results[2].status === "fulfilled" ? results[2].value : null;
+          if (linksData) {
+              links = linksData.links || {};
+              linksPrecision = linksData.precision || 1;
+          } else {
+              links = {};
+              linksPrecision = 1;
+          }
 
           if (results[2].status === "rejected") {
             console.warn(
@@ -450,28 +459,27 @@
        */
       function renderLinksOverlays(physicalPage) {
         overlaysContainer.innerHTML = ""; // Clear previous links
-        const pageNum = parseInt(physicalPage, 10);
+        const pageNum = parseInt(physicalPage, 10); // Ensure it's a number/string key matching
 
-        if (!links || links.length === 0) return;
+        if (!links) return;
+        
+        // Find links for this page. New structure: dictionary keyed by page_num
+        const pageLinks = links[pageNum] || links[pageNum.toString()];
 
-        // Find links for this page
-        const pageLinks = links.filter((l) => l.page === pageNum);
+        if (!pageLinks || !Array.isArray(pageLinks)) return;
 
-        pageLinks.forEach((link) => {
-          if (!link.page_width || !link.page_height) return;
+        pageLinks.forEach((linkData) => {
+          // New format: [x, y, w, h, dest] (all relative except dest)
+          if (linkData.length < 5) return;
+          
+          const [relX, relY, relW, relH, destVal] = linkData;
 
           const a = document.createElement("a");
 
-          // Calculate percentages
-          const x0 = link.rect[0];
-          const y0 = link.rect[1];
-          const x1 = link.rect[2];
-          const y1 = link.rect[3];
-
-          const left = (x0 / link.page_width) * 100;
-          const top = (y0 / link.page_height) * 100;
-          const width = ((x1 - x0) / link.page_width) * 100;
-          const height = ((y1 - y0) / link.page_height) * 100;
+          const left = (relX / linksPrecision) * 100;
+          const top = (relY / linksPrecision) * 100;
+          const width = (relW / linksPrecision) * 100;
+          const height = (relH / linksPrecision) * 100;
 
           a.style.position = "absolute";
           a.style.left = `${left}%`;
@@ -488,8 +496,10 @@
           let href = "";
           let title = "";
 
-          if (link.dest_index) {
-              const targetPhysical = link.dest_index.toString();
+          // Check dest type
+          if (typeof destVal === 'number') {
+              // Physical page index
+              const targetPhysical = destVal.toString();
               const label = pages[targetPhysical];
               
               if (label && pageLabelToDestName[label]) {
@@ -497,12 +507,13 @@
                   href = `#${destName}`;
                   title = `Go to ${label} (${destName})`;
               } else {
-                  href = `#physical.${link.dest_index}`;
-                  title = `Go to physical page ${link.dest_index}`;
+                  href = `#physical.${destVal}`;
+                  title = `Go to physical page ${destVal}`;
               }
-          } else if (link.dest_label) {
-             href = `#${link.dest_label}`;
-             title = `Go to ${link.dest_label}`;
+          } else if (typeof destVal === 'string') {
+             // Named destination
+             href = `#${destVal}`;
+             title = `Go to ${destVal}`;
           }
 
           if (href) {
