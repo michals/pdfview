@@ -49,7 +49,7 @@ for page_num, page in enumerate(doc, start=1):
         })
 
 # Write or print JSON
-json_data = json.dumps(links, indent=2, ensure_ascii=False)
+json_data = json.dumps(links, ensure_ascii=False, separators=(',', ':'))
 if out_path:
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(json_data)

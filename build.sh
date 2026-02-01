@@ -29,7 +29,7 @@ pdfcpu bookmarks export "$INPUT" "$OUT_DIR/bookmarks.json"
 echo "Extracting destinations..."
 pdfinfo -dests "$INPUT" \
   | sed -nE 's/^[[:space:]]*([0-9]+).*XYZ[[:space:]]+([0-9]+)[[:space:]]+([0-9]+).*"([^"]+)".*/\4\t\1\t\2\t\3/p' \
-  | jq -R -s '
+  | jq -R -s -c '
       split("\n")[:-1] 
       | map(split("\t")) 
       | map({ (.[0]) : { page:(.[1]|tonumber), x:(.[2]|tonumber), y:(.[3]|tonumber) } }) 
@@ -37,7 +37,7 @@ pdfinfo -dests "$INPUT" \
     ' > "$OUT_DIR/dests.json"
 
 echo "Generating page map..."
-jq '
+jq -c '
   to_entries
   | map(
       select(.key | startswith("page."))
