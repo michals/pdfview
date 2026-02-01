@@ -11,13 +11,15 @@ This document provides context and technical details for AI agents (Antigravity,
 ## File Structure & Responsibilities
 
 - **`build.sh`**: The master build script.
-  - **Input**: Downloads the PDF from a URL.
+  - **Usage**: `./build.sh <input-pdf-path>` (e.g. `input/file.pdf`).
   - **Processing**:
+    - Derives output directory name from input filename (e.g., `out/file`).
+    - **Environment**: Automatically manages a local Python virtual environment (`.venv`) for `extract_pdf_links.py`.
     - Uses `pdfcpu` (bookmarks) and `pdfinfo` (destinations).
     - Uses `sed` and `jq` to transform raw PDF metadata into JSON.
     - Uses `pdf2svg` to batch convert PDF pages -> `.svg` files.
-  - **Output**: Creates `out/` directory containing the static site.
-  - **Agent Note**: If modifying the build pipeline, ensure all external dependencies (`pdfcpu`, `poppler`, `pdf2svg`, `jq`) are respected or explicitly checked.
+  - **Output**: Creates a dedicated subdirectory in `out/` containing the static site.
+  - **Agent Note**: If modifying the build pipeline, ensure all external dependencies (`pdfcpu`, `poppler`, `pdf2svg`, `jq`) are respected. Python dependencies are in `requirements.txt`.
 
 - **`index.html`**: The runtime viewer.
   - **Stack**: HTML5, Vanilla JavaScript (ES6+), Tailwind CSS (via CDN).

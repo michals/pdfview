@@ -45,24 +45,30 @@ To build the project, you need the following tools installed on your system:
    cd pdfview
    ```
 
+   ```bash
+   # Create input directory and download your PDF
+   mkdir input
+   curl http://spiewnik.andrzej.odyniec.info/SpiewnikNeokatechumenalnyAlpha.pdf -o input/sp.pdf
+   ```
+
 2. **Run the build script**:
 
    ```bash
-   ./build.sh
+   ./build.sh input/sp.pdf
    ```
 
    This script will:
-   - Download the default PDF (configured in the script).
-   - Create an `out/` directory.
-   - Generate all SVG assets and JSON maps.
+   - Create a dedicated output directory `out/sp/`.
+   - Setup a local python virtual environment (`.venv`) and install dependencies.
+   - Generate all SVG assets and JSON maps (`dests.json`, `pages.json`, `links.json`).
    - Copy `index.html` to the output folder.
 
 3. **Serve the application**:
-   Since the viewer uses `fetch` to load local JSON and SVG files, you must serve the `out/` directory using a local web server (opening `index.html` directly via `file://` protocol will likely fail due to CORS/security policies).
+   Since the viewer uses `fetch` to load local JSON and SVG files, you must serve the `out/sp/` directory using a local web server.
 
    ```bash
    # Example using Python 3
-   cd out
+   cd out/sp
    python3 -m http.server
    # Open http://localhost:8000 in your browser
    ```

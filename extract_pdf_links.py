@@ -39,6 +39,8 @@ for page_num, page in enumerate(doc, start=1):
 
         links.append({
             "page": page_num,
+            "page_width": page.rect.width,
+            "page_height": page.rect.height,
             "rect": rect,
             "dest_index": dest_page,
             "dest_label": dest_label,

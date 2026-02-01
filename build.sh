@@ -1,12 +1,32 @@
 #!/bin/sh
 
-curl http://spiewnik.andrzej.odyniec.info/SpiewnikNeokatechumenalnyAlpha.pdf -o SpiewnikNeokatechumenalnyAlpha.pdf
+if [ -z "$1" ]; then
+  echo "Usage: ./build.sh <input-pdf>"
+  echo "Example:"
+  echo "  curl http://spiewnik.andrzej.odyniec.info/SpiewnikNeokatechumenalnyAlpha.pdf -o input/sp.pdf"
+  echo "  ./build.sh input/sp.pdf"
+  echo "  python3 -m http.server -d ./out/sp/"
+  exit 1
+fi
 
-INPUT="SpiewnikNeokatechumenalnyAlpha.pdf"
+INPUT="$1"
+FILENAME=$(basename -- "$INPUT")
+BASENAME="${FILENAME%.*}"
+OUT_DIR="out/$BASENAME"
 
-rm -rf out
-mkdir out
-pdfcpu bookmarks export "$INPUT" out/bookmarks.json
+# Ensure we have absolute or correct relative path to artifacts from script location if needed.
+# Assuming run from project root.
+
+echo "Processing $INPUT..."
+echo "Output directory: $OUT_DIR"
+
+rm -rf "$OUT_DIR"
+mkdir -p "$OUT_DIR"
+
+echo "Generating bookmarks..."
+pdfcpu bookmarks export "$INPUT" "$OUT_DIR/bookmarks.json"
+
+echo "Extracting destinations..."
 pdfinfo -dests "$INPUT" \
   | sed -nE 's/^[[:space:]]*([0-9]+).*XYZ[[:space:]]+([0-9]+)[[:space:]]+([0-9]+).*"([^"]+)".*/\4\t\1\t\2\t\3/p' \
   | jq -R -s '
@@ -14,8 +34,9 @@ pdfinfo -dests "$INPUT" \
       | map(split("\t")) 
       | map({ (.[0]) : { page:(.[1]|tonumber), x:(.[2]|tonumber), y:(.[3]|tonumber) } }) 
       | add
-    ' > out/dests.json
+    ' > "$OUT_DIR/dests.json"
 
+echo "Generating page map..."
 jq '
   to_entries
   | map(
@@ -23,15 +44,29 @@ jq '
       | { (.value.page | tostring) : (.key | sub("page\\.";"")) }
     )
   | add
-' out/dests.json > out/pages.json
+' "$OUT_DIR/dests.json" > "$OUT_DIR/pages.json"
 
-jq -r 'values[]' out/pages.json | while read PAGE_NAME; do
+echo "Checking python environment..."
+if [ ! -d ".venv" ]; then
+    echo "Creating .venv..."
+    python3 -m venv .venv
+fi
+
+echo "Installing requirements..."
+.venv/bin/pip install -r requirements.txt > /dev/null
+
+echo "Extracting links..."
+.venv/bin/python extract_pdf_links.py "$INPUT" "$OUT_DIR/links.json"
+
+echo "Converting pages to SVG..."
+jq -r 'values[]' "$OUT_DIR/pages.json" | while read PAGE_NAME; do
   printf "$PAGE_NAME "
-  pdf2svg "$INPUT" "out/${PAGE_NAME}.svg" "${PAGE_NAME}"
+  pdf2svg "$INPUT" "$OUT_DIR/${PAGE_NAME}.svg" "${PAGE_NAME}"
 done
 echo
-cp index.html out/
 
-# pdfcpu split SpiewnikNeokatechumenalnyAlpha.pdf out
+echo "Copying viewer..."
+cp index.html "$OUT_DIR/"
 
-
+echo "Done. To test:"
+echo "python3 -m http.server -d $OUT_DIR"
