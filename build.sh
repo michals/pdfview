@@ -65,6 +65,9 @@ jq -r 'values[]' "$OUT_DIR/pages.json" | while read PAGE_NAME; do
 done
 echo
 
+echo "Optimizing SVG files..."
+svgo -f "$OUT_DIR"
+
 echo "Copying viewer..."
 cp index.html "$OUT_DIR/"
 
